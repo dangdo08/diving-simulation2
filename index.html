@@ -1,0 +1,697 @@
+<!DOCTYPE html>
+<html lang="ko">
+
+<head>
+
+<meta charset="UTF-8">
+<title>잠수 시뮬레이션</title>
+
+<style>
+
+body{
+    margin:0;
+    padding:20px;
+    font-family:sans-serif;
+    background:linear-gradient(#083b66,#021826);
+    color:white;
+}
+
+.card{
+    max-width:850px;
+    margin:auto;
+    background:#0b2740;
+    padding:20px;
+    border-radius:15px;
+}
+
+select{
+    padding:8px;
+    margin:5px;
+    border-radius:5px;
+}
+
+button{
+    padding:10px 20px;
+    margin-top:10px;
+    border:none;
+    border-radius:8px;
+    background:#1d7cff;
+    color:white;
+    font-size:18px;
+    cursor:pointer;
+}
+
+button:hover{
+    background:#3d97ff;
+}
+
+hr{
+    border:1px solid #29506d;
+    margin:18px 0;
+}
+
+#depth{
+    color:#7fdcff;
+    font-size:22px;
+    font-weight:bold;
+}
+
+#shield{
+    color:#7fff7f;
+    font-weight:bold;
+}
+
+#log{
+    background:black;
+    color:#8ff;
+    height:300px;
+    overflow-y:auto;
+    white-space:pre-wrap;
+    padding:10px;
+    border-radius:8px;
+}
+
+.result{
+    margin-top:15px;
+    background:#10263b;
+    padding:15px;
+    border-radius:10px;
+    line-height:1.8;
+}
+
+h2,h3{
+    margin-top:0;
+}
+
+</style>
+
+</head>
+
+<body>
+
+<div class="card">
+
+<h2>🌊 잠수 시뮬레이션</h2>
+
+<hr>
+
+<h3>잠수 종류</h3>
+
+<label>
+<input
+type="radio"
+name="mode"
+value="normal"
+checked>
+일반 잠수
+</label>
+
+<label style="margin-left:20px;">
+<input
+type="radio"
+name="mode"
+value="deep">
+심해 잠수
+</label>
+
+<br><br>
+
+<div id="deepSetting">
+
+잠수 레벨
+
+<select id="diveLevel">
+
+<option value="1">Lv.1</option>
+<option value="2">Lv.2</option>
+<option value="3">Lv.3</option>
+<option value="4">Lv.4</option>
+<option value="5">Lv.5</option>
+<option value="6">Lv.6</option>
+<option value="7">Lv.7</option>
+<option value="8">Lv.8</option>
+<option value="9">Lv.9</option>
+<option value="10">Lv.10</option>
+
+</select>
+
+<br><br>
+
+<label>
+<input type="checkbox" id="repeatTarget">
+목표 깊이까지 반복
+</label>
+
+<br><br>
+
+목표 깊이 설정
+
+<input
+type="number"
+id="targetDepth"
+min="100"
+max="10000"
+step="100"
+value="5000"
+style="width:60px;padding:6px;border-radius:5px;">m
+
+<br><br>
+
+최대 하강 횟수 :
+<span id="maxDiveText">5회</span>
+
+</div>
+
+<br>
+
+<hr>
+
+<h3>현재 상태</h3>
+
+📏 현재 깊이 :
+<span id="depth">0m</span>
+
+<br><br>
+
+🌊 남은 하강 :
+<span id="remainDive">0회</span>
+
+<br><br>
+
+🛡 안전장비 :
+<span id="shield">사용 가능</span>
+
+<hr>
+
+<h3>진행 방식</h3>
+
+<label>
+<input type="radio" name="playMode" value="auto" checked>
+⚡ 한번에 진행
+</label>
+
+<label style="margin-left:20px;">
+<input type="radio" name="playMode" value="step">
+🌊 한 번씩 진행
+</label>
+
+<hr>
+
+<button id="startBtn">
+
+🌊 잠수 시작
+
+</button>
+
+<hr>
+
+<div id="log">
+
+잠수를 시작하세요.
+
+</div>
+
+<div class="result">
+
+<h3>이번 잠수 획득</h3>
+
+💰 골드 :
+<span id="gold">0 G</span>
+
+<br>
+
+✨ 경험치 :
+<span id="exp">0 EXP</span>
+
+<br>
+
+⚪ 진주 :
+<span id="pearl">0</span>
+
+<br>
+
+🪱 미끼 :
+<span id="bait">0</span>
+
+<br>
+
+🔷 해신석 :
+<span id="stone">0</span>
+
+<hr>
+
+<h3>누적 획득</h3>
+
+💰 골드 :
+<span id="totalGold">0 G</span>
+
+<br>
+
+✨ 경험치 :
+<span id="totalExp">0 EXP</span>
+
+<br>
+
+⚪ 진주 :
+<span id="totalPearl">0</span>
+
+<br>
+
+🪱 미끼 :
+<span id="totalBait">0</span>
+
+<br>
+
+🔷 해신석 :
+<span id="totalStone">0</span>
+
+<br>
+
+🌊 잠수 횟수 :
+<span id="totalDive">0회</span>
+
+</div>
+
+</div>
+
+<script>
+
+// ==========================
+// 보상 데이터
+// ==========================
+
+const normalReward = [
+    {gold:4500, exp:320, pearl:0, bait:0, stone:0},
+{gold:7000, exp:480, pearl:0, bait:0, stone:0},
+{gold:10500, exp:720, pearl:0, bait:0, stone:0},
+{gold:17500, exp:1040, pearl:0, bait:0, stone:0},
+{gold:28000, exp:1520, pearl:0, bait:0, stone:0},
+{gold:43000, exp:2240, pearl:0, bait:0, stone:0},
+{gold:62000, exp:3040, pearl:0, bait:0, stone:0},
+{gold:86000, exp:4000, pearl:0, bait:0, stone:0},
+{gold:120000, exp:5400, pearl:0, bait:0, stone:0},
+{gold:172000, exp:7400, pearl:0, bait:0, stone:0},
+{gold:300000, exp:12000, pearl:0, bait:0, stone:0},
+];
+
+const deepReward = [
+    {gold:40000,exp:800,pearl:0,bait:0,stone:0},
+    {gold:80000,exp:1200,pearl:0,bait:0,stone:0},
+    {gold:140000,exp:1800,pearl:0,bait:0,stone:0},
+    {gold:210000,exp:2600,pearl:0,bait:0,stone:0},
+    {gold:280000,exp:3800,pearl:0,bait:0,stone:0},
+    {gold:360000,exp:5600,pearl:0,bait:1,stone:2},
+    {gold:460000,exp:7600,pearl:0,bait:4,stone:6},
+    {gold:580000,exp:10000,pearl:100,bait:5,stone:15},
+    {gold:720000,exp:13500,pearl:200,bait:7,stone:35},
+    {gold:920000,exp:18500,pearl:400,bait:9,stone:80},
+    {gold:1300000,exp:30000,pearl:1000,bait:32,stone:150}
+];
+
+// ==========================
+// 요소 가져오기
+// ==========================
+
+const mode = document.getElementsByName("mode");
+
+const deepSetting = document.getElementById("deepSetting");
+
+const shield = document.getElementById("shield");
+
+const startBtn = document.getElementById("startBtn");
+
+const diveLevel = document.getElementById("diveLevel");
+
+const maxDiveText = document.getElementById("maxDiveText");
+
+const log = document.getElementById("log");
+
+const repeatTarget = document.getElementById("repeatTarget");
+
+const targetDepth = document.getElementById("targetDepth");
+
+// ==========================
+// 누적 보상
+// ==========================
+
+let totalGold = 0;
+let totalExp = 0;
+let totalPearl = 0;
+let totalBait = 0;
+let totalStone = 0;
+let totalDive = 0;
+
+let diving = false;
+let currentDepth = 0;
+let currentDive = 0;
+let maxDive = 0;
+let shieldUsed = false;
+let failed = false;
+
+// 목표 깊이 반복
+let repeatCount = 0;
+let tempLog = "";
+
+// ==========================
+// 일반/심해 선택
+// ==========================
+
+function updateUI(){
+
+    if(mode[0].checked){
+        shield.style.display="none";
+
+    }else{
+        shield.style.display="inline";
+
+    }
+
+}
+
+function startDive(){
+
+    diving = true;
+
+    currentDepth = 0;
+    currentDive = 0;
+    tempLog = "";
+
+    shieldUsed = false;
+    failed = false;
+
+    document.getElementById("depth").innerText = "0m";
+
+    document.getElementById("shield").innerText = "사용 가능";
+
+    let level = Number(diveLevel.value);
+
+    if(level<=3){
+
+        maxDive = 5;
+
+    }else if(level<=6){
+
+        maxDive = 6;
+
+    }else{
+
+        maxDive = 7;
+
+    }
+
+    document.getElementById("remainDive").innerText = maxDive+"회";
+
+    tempLog = "===== 잠수 시작 =====\n\n";
+
+    totalDive++;
+
+    startBtn.innerText = "🌊 다음 하강";
+
+}
+
+function diveOnce(){
+
+    currentDive++;
+
+    let down = Math.floor(Math.random()*1901)+100;
+
+    currentDepth += down;
+    
+    if(mode[1].checked){
+
+    let isFail = Math.random() < 0.5;
+
+    if(isFail){
+
+        if(!shieldUsed){
+
+            shieldUsed = true;
+
+            shield.innerText = "사용 완료";
+
+            tempLog += "🛡 안전장비 발동!\n\n";
+
+        }else{
+
+            failed = true;
+
+            finishDive();
+
+            return;
+
+        }
+
+    }
+
+}
+
+    if(currentDepth>10000){
+
+        currentDepth=10000;
+
+    }
+
+    tempLog +=
+    currentDive+"회 하강\n"+
+    "+"+down+"m\n"+
+    "현재 깊이 : "+currentDepth+"m\n\n";
+
+    document.getElementById("depth").innerText =
+    currentDepth+"m";
+
+    document.getElementById("remainDive").innerText =
+    (maxDive-currentDive)+"회";
+    
+    if(currentDive>=maxDive || currentDepth>=10000){
+
+    finishDive();
+    return;
+
+}
+
+}
+
+function finishDive(){
+
+    diving = false;
+
+    startBtn.innerText = "🌊 잠수 시작";
+
+    let reward = {
+        gold:0,
+        exp:0,
+        pearl:0,
+        bait:0,
+        stone:0
+    };
+
+    // 일반 잠수
+    if(mode[0].checked){
+
+        let index = Math.floor(currentDepth/1000);
+
+        if(currentDepth>=10000){
+            index = 10;
+        }
+
+        reward = normalReward[index];
+
+        totalGold += reward.gold;
+        totalExp += reward.exp;
+
+    }
+
+    // 심해 잠수
+    else{
+
+        if(failed){
+
+            tempLog += "\n💀 심해 잠수 실패!\n";
+            tempLog += "보상을 획득하지 못했습니다.";
+
+            reward = {
+                gold:0,
+                exp:0,
+                pearl:0,
+                bait:0,
+                stone:0
+            };
+
+        }else{
+
+            let index = Math.floor(currentDepth/1000);
+
+            if(currentDepth>=10000){
+                index = 10;
+            }
+
+            reward = deepReward[index];
+
+            totalGold += reward.gold;
+            totalExp += reward.exp;
+            totalPearl += reward.pearl;
+            totalBait += reward.bait;
+            totalStone += reward.stone;
+
+            tempLog += "\n🌊 심해 잠수 성공!";
+        }
+
+    }
+
+    // 이번 잠수
+    document.getElementById("gold").innerText =
+    reward.gold.toLocaleString()+" G";
+
+    document.getElementById("exp").innerText =
+    reward.exp.toLocaleString()+" EXP";
+
+    document.getElementById("pearl").innerText =
+    reward.pearl;
+
+    document.getElementById("bait").innerText =
+    reward.bait;
+
+    document.getElementById("stone").innerText =
+    reward.stone;
+
+    // 누적
+    document.getElementById("totalGold").innerText =
+    totalGold.toLocaleString()+" G";
+
+    document.getElementById("totalExp").innerText =
+    totalExp.toLocaleString()+" EXP";
+
+    document.getElementById("totalPearl").innerText =
+    totalPearl.toLocaleString();
+
+    document.getElementById("totalBait").innerText =
+    totalBait.toLocaleString();
+
+    document.getElementById("totalStone").innerText =
+    totalStone.toLocaleString();
+
+    document.getElementById("totalDive").innerText =
+    totalDive+"회";
+    
+    // 마지막 로그 출력
+    if(!repeatTarget.checked){
+    log.innerHTML = tempLog;
+}
+
+}
+
+function updateDiveLevel(){
+
+    let level = Number(diveLevel.value);
+
+    let maxDive;
+
+if(level<=3){
+
+    maxDive = 5;
+
+}else if(level<=6){
+
+    maxDive = 6;
+
+}else{
+
+    maxDive = 7;
+
+}
+
+    maxDiveText.innerText=maxDive+"회";
+
+}
+
+diveLevel.addEventListener("change",updateDiveLevel);
+
+updateDiveLevel();
+
+mode.forEach(r=>{
+
+    r.addEventListener("change",updateUI);
+
+});
+
+updateUI();
+
+// ==========================
+// 시작 버튼
+// ==========================
+
+startBtn.onclick = function(){
+
+    let playMode =
+    document.querySelector('input[name="playMode"]:checked').value;
+
+    // 일반 방식이면 기존과 동일
+    if(!repeatTarget.checked){
+
+        if(!diving){
+            startDive();
+        }
+
+        if(playMode=="auto"){
+
+            while(diving){
+                diveOnce();
+            }
+
+        }else{
+
+            diveOnce();
+
+        }
+
+        return;
+    }
+
+    // ==========================
+    // 목표 깊이 반복
+    // ==========================
+
+    repeatCount = 0;
+
+    let target = Number(targetDepth.value);
+
+    while(true){
+
+        repeatCount++;
+
+        startDive();
+
+        if(playMode=="auto"){
+
+            while(diving){
+                diveOnce();
+            }
+
+        }else{
+
+            // 한 번씩 진행은 아직 기존 방식 유지
+            diveOnce();
+            return;
+
+        }
+
+        // 목표 도달하면 종료
+    if(currentDepth >= target && !failed){
+
+        log.innerHTML = tempLog;
+        log.innerHTML +=
+        "\n\n🎯 목표 깊이 달성!\n"+
+        "🔁 반복 횟수 : "+repeatCount+"회";
+
+            break;
+        }
+
+    }
+
+}
+
+</script>
+
+</body>
+
+</html>
